@@ -81,7 +81,7 @@
 
   <div id="chordWrap">
     <div id="chordName">—</div>
-    <div id="chordSub">hold a chord combo (see library below), then SPACE to strum</div>
+    <div id="chordSub">hold a chord combo (see library below), then ? to strum</div>
   </div>
 
   <section id="strings"></section>
@@ -91,9 +91,8 @@
 
   <div id="tips">
     <ul>
-      <li><b>Hold a combo</b> from the library to select a chord → <b>SPACE</b> = strum down, <b>ENTER</b> = strum up. The chord stays selected until you form a new one.</li>
-      <li><b>Hold CTRL (or SHIFT)</b> to lock the chord into <b>fingerpick mode</b> — then single keys pluck single notes. Left-side keys are the <b>high</b> strings, right-side keys the <b>low</b> strings: <kbd>Q</kbd><kbd>A</kbd><kbd>Z</kbd>=1st (high e) · <kbd>W</kbd><kbd>S</kbd><kbd>X</kbd>=2nd · <kbd>E</kbd><kbd>D</kbd><kbd>C</kbd>=3rd · <kbd>R</kbd><kbd>F</kbd><kbd>V</kbd>=4th · <kbd>T</kbd><kbd>G</kbd><kbd>B</kbd>=5th · <kbd>Y</kbd><kbd>H</kbd><kbd>N</kbd>=6th (low E)</li>
-      <li class="warn">⚠ While holding CTRL, avoid <kbd>W</kbd> <kbd>T</kbd> <kbd>N</kbd> (browser shortcuts can close the tab / open windows). The home row <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd> covers all 6 strings safely — or just use SHIFT to lock instead.</li>
+      <li><b>Hold a combo</b> from the library to select a chord → <b><kbd>?</kbd></b> = strum down, <b>ENTER</b> = strum up. The chord stays selected until you form a new one.</li>
+      <li><b>Hold SPACE</b> to lock the chord into <b>fingerpick mode</b> — then single keys pluck single notes. Left-side keys are the <b>high</b> strings, right-side keys the <b>low</b> strings: <kbd>Q</kbd><kbd>A</kbd><kbd>Z</kbd>=1st (high e) · <kbd>W</kbd><kbd>S</kbd><kbd>X</kbd>=2nd · <kbd>E</kbd><kbd>D</kbd><kbd>C</kbd>=3rd · <kbd>R</kbd><kbd>F</kbd><kbd>V</kbd>=4th · <kbd>T</kbd><kbd>G</kbd><kbd>B</kbd>=5th · <kbd>Y</kbd><kbd>H</kbd><kbd>N</kbd>=6th (low E)</li>
       <li><b>1–9</b> = capo (transpose up), <b>0</b> = capo off · <b>ESC</b> = palm mute · click a string or a chord chip with the mouse too.</li>
     </ul>
   </div>
@@ -238,23 +237,22 @@ function evaluate(){
 }
 
 /* ── input ── */
-const MODS = ['ControlLeft','ControlRight','ShiftLeft','ShiftRight'];
-
 window.addEventListener('keydown', e=>{
   const code = e.code;
-  if(e.repeat){ if(KEY_TO_STRING[letterOf(code)]||code==='Space'||code==='Enter') e.preventDefault(); return; }
+  if(e.repeat){ if(KEY_TO_STRING[letterOf(code)]||code==='Space'||code==='Enter'||code==='Slash') e.preventDefault(); return; }
   ensureAudio();
-  if(code==='Space'){ e.preventDefault(); strum(false); return; }
+  if(code==='Slash'||code==='NumpadDivide'){ e.preventDefault(); strum(false); return; }
   if(code==='Enter'){ e.preventDefault(); strum(true); return; }
-  if(code==='Escape'){ dampAll(); return; }
-  if(/^Digit[0-9]$/.test(code) && !e.ctrlKey){ capo=+code.slice(5); updateUI(); return; }
-  if(MODS.includes(code)){
+  if(code==='Space'){                           // hold SPACE = lock chord for fingerpicking
+    e.preventDefault();
     if(!lock && current){ lock = current; updateUI(); }
     return;
   }
+  if(code==='Escape'){ dampAll(); return; }
+  if(/^Digit[0-9]$/.test(code) && !e.ctrlKey){ capo=+code.slice(5); updateUI(); return; }
   const letter = letterOf(code);
   if(letter && KEY_TO_STRING[letter]){
-    e.preventDefault();                         // stops Ctrl+S / Ctrl+D etc. where the browser allows
+    e.preventDefault();
     held.add(letter);
     if(lock) pick(KEY_TO_STRING[letter]);
     else evaluate();
@@ -263,7 +261,7 @@ window.addEventListener('keydown', e=>{
 
 window.addEventListener('keyup', e=>{
   const code = e.code;
-  if(MODS.includes(code)){ if(lock){ lock=null; evaluate(); } return; }
+  if(code==='Space'){ if(lock){ lock=null; evaluate(); } return; }
   const letter = letterOf(code);
   if(letter && KEY_TO_STRING[letter]){
     held.delete(letter);
@@ -315,10 +313,10 @@ function updateUI(){
   const ch = chordNow();
   document.getElementById('chordName').textContent = ch ? ch.name : '—';
   const sub = document.getElementById('chordSub');
-  if(lock)      sub.textContent='🔒 locked — keys fingerpick single notes (left = high strings, right = low)';
+  if(lock)      sub.textContent='🔒 locked — keys fingerpick single notes (left = high strings, right = low), release SPACE to exit';
   else if(held.size) sub.textContent='holding: '+[...held].join(' ')+(matched?'':'  (no chord match yet)');
-  else if(ch)   sub.textContent='SPACE strum down · ENTER strum up · hold CTRL/SHIFT to fingerpick';
-  else          sub.textContent='hold a chord combo (see library below), then SPACE to strum';
+  else if(ch)   sub.textContent='? strum down · ENTER strum up · hold SPACE to fingerpick';
+  else          sub.textContent='hold a chord combo (see library below), then ? to strum';
 
   const badge=document.getElementById('modeBadge');
   badge.textContent = lock ? 'FINGERPICK 🔒 '+lock.name : 'STRUM';
