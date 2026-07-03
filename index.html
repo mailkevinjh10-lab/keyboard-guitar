@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keyboard Guitar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{
+    --bg:#151210; --panel:#1e1915; --panel2:#241c14; --line:#3a2f26;
+    --amber:#e8a24a; --amber2:#f6c67e; --text:#e9e2d6; --dim:#9a8d7c;
+    --green:#7fc98f; --red:#e06c5a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,#241d16,var(--bg));
+       color:var(--text);font:15px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+  main{max-width:960px;margin:0 auto;padding:22px 24px 60px}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  h1{font-size:22px;margin:0 8px 0 0;letter-spacing:.5px}
+  .badge{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;letter-spacing:1px;
+         border:1px solid var(--line);color:var(--dim)}
+  .badge.mode-strum{border-color:#4a6b52;color:var(--green)}
+  .badge.mode-pick{border-color:#8a5a2a;color:var(--amber);background:#2a2015}
+  .spacer{flex:1}
+  label.ctl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
+  input[type=range]{width:110px;accent-color:var(--amber)}
+  input[type=checkbox]{accent-color:var(--amber)}
+
+  #chordWrap{text-align:center;margin:26px 0 10px}
+  #chordName{font-family:Georgia,'Times New Roman',serif;font-size:76px;font-weight:700;
+             line-height:1;color:var(--amber2);text-shadow:0 0 30px #e8a24a33;min-height:80px}
+  #chordSub{color:var(--dim);font-size:13px;margin-top:8px;letter-spacing:.3px;min-height:20px}
+
+  #strings{background:linear-gradient(180deg,#2a2118,#221a12);border:1px solid var(--line);
+           border-radius:14px;padding:16px 20px;margin:18px 0}
+  .stringRow{display:flex;align-items:center;gap:14px;padding:8px 0;cursor:pointer;border-radius:6px}
+  .stringRow:hover{background:#ffffff08}
+  .slabel{width:16px;color:var(--dim);font-weight:700;text-align:center;font-size:13px}
+  .wire{flex:1;height:14px;display:flex;align-items:center}
+  .line{width:100%;border-radius:2px;background:linear-gradient(90deg,#c9c2b2,#948a76);box-shadow:0 1px 2px #0008}
+  .s1 .line{height:1px}.s2 .line{height:2px}.s3 .line{height:2px}
+  .s4 .line{height:3px;background:linear-gradient(90deg,#c9a06a,#8f6f48)}
+  .s5 .line{height:4px;background:linear-gradient(90deg,#c9a06a,#8a683f)}
+  .s6 .line{height:5px;background:linear-gradient(90deg,#c9a06a,#856236)}
+  .ring .line{animation:vib .45s linear;box-shadow:0 0 14px #f6c67e77}
+  @keyframes vib{0%,100%{transform:translateY(0)}15%{transform:translateY(2.5px)}30%{transform:translateY(-2.5px)}
+                 45%{transform:translateY(1.8px)}60%{transform:translateY(-1.8px)}75%{transform:translateY(1px)}90%{transform:translateY(-.5px)}}
+  .note{width:46px;text-align:right;color:var(--amber2);font-weight:600;font-size:14px}
+  .stringRow.dead .note{color:#6b6157}
+  .stringRow.dead .line{opacity:.35}
+  .pickkeys{width:86px;text-align:right;color:var(--dim);font-size:11.5px;letter-spacing:2px}
+
+  h2{font-size:13px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin:26px 0 10px}
+  #library{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+        cursor:pointer;transition:border-color .15s}
+  .chip:hover{border-color:#5a4a38}
+  .chip.active{border-color:var(--amber);background:#2a2015;box-shadow:0 0 14px #e8a24a22}
+  .chip .cname{font-family:Georgia,serif;font-size:22px;font-weight:700;color:var(--amber2)}
+  .chip .ckeys{margin-top:4px}
+  kbd{display:inline-block;min-width:20px;text-align:center;padding:2px 5px;margin:1px;border-radius:5px;
+      background:#2e261d;border:1px solid #4a3d2e;border-bottom-width:2px;font:600 12px/1.2 Consolas,monospace;color:var(--text)}
+  kbd.down{background:var(--amber);color:#20180f;border-color:var(--amber2)}
+
+  #tips{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;
+        margin-top:22px;font-size:13.5px;color:var(--dim)}
+  #tips li{margin:5px 0}
+  #tips b{color:var(--text)}
+  .warn{color:var(--red)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🎸 Keyboard Guitar</h1>
+    <span class="badge mode-strum" id="modeBadge">STRUM</span>
+    <span class="badge" id="capoBadge">CAPO 0</span>
+    <span class="spacer"></span>
+    <label class="ctl"><input type="checkbox" id="autostrum">auto-strum on chord change</label>
+    <label class="ctl">vol <input type="range" id="vol" min="0" max="1" step="0.01" value="0.7"></label>
+  </header>
+
+  <div id="chordWrap">
+    <div id="chordName">—</div>
+    <div id="chordSub">hold a chord combo (see library below), then SPACE to strum</div>
+  </div>
+
+  <section id="strings"></section>
+
+  <h2>Chord Library</h2>
+  <div id="library"></div>
+
+  <div id="tips">
+    <ul>
+      <li><b>Hold a combo</b> from the library to select a chord → <b>SPACE</b> = strum down, <b>ENTER</b> = strum up. The chord stays selected until you form a new one.</li>
+      <li><b>Hold CTRL (or SHIFT)</b> to lock the chord into <b>fingerpick mode</b> — then single keys pluck single notes. Left-side keys are the <b>high</b> strings, right-side keys the <b>low</b> strings: <kbd>Q</kbd><kbd>A</kbd><kbd>Z</kbd>=1st (high e) · <kbd>W</kbd><kbd>S</kbd><kbd>X</kbd>=2nd · <kbd>E</kbd><kbd>D</kbd><kbd>C</kbd>=3rd · <kbd>R</kbd><kbd>F</kbd><kbd>V</kbd>=4th · <kbd>T</kbd><kbd>G</kbd><kbd>B</kbd>=5th · <kbd>Y</kbd><kbd>H</kbd><kbd>N</kbd>=6th (low E)</li>
+      <li class="warn">⚠ While holding CTRL, avoid <kbd>W</kbd> <kbd>T</kbd> <kbd>N</kbd> (browser shortcuts can close the tab / open windows). The home row <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd> covers all 6 strings safely — or just use SHIFT to lock instead.</li>
+      <li><b>1–9</b> = capo (transpose up), <b>0</b> = capo off · <b>ESC</b> = palm mute · click a string or a chord chip with the mouse too.</li>
+    </ul>
+  </div>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+/* ══════════════ CHORD LIBRARY — add your chords here ══════════════
+   keys    = the combination you hold to select the chord (any order)
+   strings = notes from string 1 (high e) down to string 6 (low E),
+             null = string not played in this chord                    */
+const CHORDS = [
+  { name:'D',     keys:['A','W','D'],     strings:['F#4','D4','A3','D3', null, null] },
+  { name:'G',     keys:['A','S','R','G'], strings:['G4','B3','G3','D3','B2','G2'] },
+  { name:'Cadd9', keys:['A','S','E','F'], strings:['G4','D4','G3','E3','C3', null] },
+  { name:'C',     keys:['Q','D','C'],     strings:['E4','C4','G3','E3','C3', null] },
+  { name:'F',     keys:['Q','S','X'],     strings:['F4','C4','A3','F3','C3','F2'] },
+  { name:'Dm',    keys:['Q','S','Z'],     strings:['F4','D4','A3','D3', null, null] },
+];
+/* ═══════════════════════════════════════════════════════════════════ */
+
+// keyboard columns → strings: leftmost column = string 1 (high e)
+const COLS = [['Q','A','Z'],['W','S','X'],['E','D','C'],['R','F','V'],['T','G','B'],['Y','H','N']];
+const KEY_TO_STRING = {};                       // 'A' -> 1, 'G' -> 5 ...
+COLS.forEach((ks,i)=>ks.forEach(k=>KEY_TO_STRING[k]=i+1));
+const STRING_LABEL = {1:'e',2:'B',3:'G',4:'D',5:'A',6:'E'};
+
+const NOTE_BASE = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+function toMidi(n){                             // 'F#4' -> 66
+  const m = /^([A-G])(#|b)?(-?\d)$/.exec(n);
+  return 12*(+m[3]+1) + NOTE_BASE[m[1]] + (m[2]==='#'?1:m[2]==='b'?-1:0);
+}
+function noteName(midi){ return NOTE_NAMES[midi%12] + (Math.floor(midi/12)-1); }
+
+/* ── state ── */
+const held = new Set();     // letters currently physically down
+let current = null;         // last matched chord (sticky)
+let matched = null;         // chord exactly matched right now, else null
+let lock = null;            // chord frozen while CTRL/SHIFT held
+let capo = 0;
+
+/* ── audio: Karplus-Strong plucked string ── */
+let audio=null, master=null;
+const bufCache = new Map();
+const active = {};          // string# -> gain node of last pluck (for damping)
+
+function ensureAudio(){
+  if(!audio){
+    audio = new (window.AudioContext||window.webkitAudioContext)();
+    master = audio.createGain();
+    master.gain.value = +document.getElementById('vol').value;
+    const comp = audio.createDynamicsCompressor();
+    comp.threshold.value=-18; comp.ratio.value=4;
+    master.connect(comp); comp.connect(audio.destination);
+  }
+  if(audio.state==='suspended') audio.resume().catch(()=>{});
+}
+
+function ksBuffer(freq){
+  const key = Math.round(freq*100);
+  if(bufCache.has(key)) return bufCache.get(key);
+  const sr=audio.sampleRate, dur=3.5, n=Math.floor(sr*dur);
+  const buf=audio.createBuffer(1,n,sr), out=buf.getChannelData(0);
+  const period=Math.max(2,Math.round(sr/freq));
+  const line=new Float32Array(period);
+  let last=0;
+  for(let i=0;i<period;i++){ const w=Math.random()*2-1; last=0.6*w+0.4*last; line[i]=last; }
+  const T=Math.min(4.5,Math.max(1.2,5-freq/180));          // decay time by pitch
+  const damp=Math.pow(0.001,1/(T*freq));
+  let idx=0;
+  for(let i=0;i<n;i++){
+    const cur=line[idx], nxt=line[(idx+1)%period];
+    out[i]=cur;
+    line[idx]=damp*0.5*(cur+nxt);
+    idx=(idx+1)%period;
+  }
+  let peak=0; for(let i=0;i<n;i++){const a=Math.abs(out[i]); if(a>peak)peak=a;}
+  if(peak>0){ const g=0.9/peak; for(let i=0;i<n;i++) out[i]*=g; }
+  bufCache.set(key,buf);
+  return buf;
+}
+
+function pluck(stringNum, midi, vel, when){
+  ensureAudio();
+  const t = when || audio.currentTime;
+  const freq = 440*Math.pow(2,(midi-69)/12);
+  const src = audio.createBufferSource(); src.buffer = ksBuffer(freq);
+  const g = audio.createGain(); g.gain.value = vel;
+  const pan = audio.createStereoPanner(); pan.pan.value = (3.5-stringNum)*0.12;
+  src.connect(g); g.connect(pan); pan.connect(master);
+  if(active[stringNum]) active[stringNum].gain.setTargetAtTime(0,t,0.015);
+  active[stringNum]=g;
+  src.start(t); src.stop(t+3.6);
+  setTimeout(()=>animateString(stringNum,midi), Math.max(0,(t-audio.currentTime)*1000));
+}
+
+function dampAll(){
+  if(!audio) return;
+  const t=audio.currentTime;
+  for(const s in active) if(active[s]) active[s].gain.setTargetAtTime(0,t,0.03);
+}
+
+/* ── playing ── */
+function chordNow(){ return lock || current; }
+
+function strum(up){
+  const ch = chordNow(); if(!ch) return;
+  ensureAudio();
+  const order=[]; for(let s=6;s>=1;s--) if(ch.strings[s-1]!=null) order.push(s);
+  if(up) order.reverse();
+  const t0 = audio.currentTime+0.02, step = up?0.012:0.017;
+  order.forEach((s,i)=>{
+    pluck(s, toMidi(ch.strings[s-1])+capo, (up?0.55:0.72)+Math.random()*0.12, t0+i*step+Math.random()*0.004);
+  });
+}
+
+function pick(stringNum){
+  const ch = chordNow(); if(!ch) return;
+  const n = ch.strings[stringNum-1];
+  if(n==null){ deadFlash(stringNum); return; }   // muted string in this chord
+  pluck(stringNum, toMidi(n)+capo, 0.85+Math.random()*0.1);
+}
+
+function setEq(set, arr){
+  if(set.size!==arr.length) return false;
+  for(const k of arr) if(!set.has(k)) return false;
+  return true;
+}
+
+function evaluate(){
+  const m = CHORDS.find(c=>setEq(held,c.keys)) || null;
+  if(m && m!==matched){
+    current = m;
+    if(document.getElementById('autostrum').checked) strum(false);
+  }
+  matched = m;
+  if(m) current = m;
+  updateUI();
+}
+
+/* ── input ── */
+const MODS = ['ControlLeft','ControlRight','ShiftLeft','ShiftRight'];
+
+window.addEventListener('keydown', e=>{
+  const code = e.code;
+  if(e.repeat){ if(KEY_TO_STRING[letterOf(code)]||code==='Space'||code==='Enter') e.preventDefault(); return; }
+  ensureAudio();
+  if(code==='Space'){ e.preventDefault(); strum(false); return; }
+  if(code==='Enter'){ e.preventDefault(); strum(true); return; }
+  if(code==='Escape'){ dampAll(); return; }
+  if(/^Digit[0-9]$/.test(code) && !e.ctrlKey){ capo=+code.slice(5); updateUI(); return; }
+  if(MODS.includes(code)){
+    if(!lock && current){ lock = current; updateUI(); }
+    return;
+  }
+  const letter = letterOf(code);
+  if(letter && KEY_TO_STRING[letter]){
+    e.preventDefault();                         // stops Ctrl+S / Ctrl+D etc. where the browser allows
+    held.add(letter);
+    if(lock) pick(KEY_TO_STRING[letter]);
+    else evaluate();
+  }
+});
+
+window.addEventListener('keyup', e=>{
+  const code = e.code;
+  if(MODS.includes(code)){ if(lock){ lock=null; evaluate(); } return; }
+  const letter = letterOf(code);
+  if(letter && KEY_TO_STRING[letter]){
+    held.delete(letter);
+    if(!lock) evaluate(); else updateUI();
+  }
+});
+
+function letterOf(code){ return code.startsWith('Key') ? code.slice(3) : null; }
+
+// stuck-key safety: releasing focus clears everything
+window.addEventListener('blur', ()=>{ held.clear(); lock=null; matched=null; dampAll(); updateUI(); });
+
+/* ── UI ── */
+const stringsEl = document.getElementById('strings');
+for(let s=1;s<=6;s++){
+  const row=document.createElement('div');
+  row.className='stringRow s'+s; row.id='row-'+s;
+  row.innerHTML =
+    '<span class="slabel">'+STRING_LABEL[s]+'</span>'+
+    '<div class="wire"><div class="line"></div></div>'+
+    '<span class="note" id="note-'+s+'">·</span>'+
+    '<span class="pickkeys">'+COLS[s-1].join(' ')+'</span>';
+  row.addEventListener('mousedown', ()=>{ ensureAudio(); pick(s); });
+  stringsEl.appendChild(row);
+}
+
+const libEl = document.getElementById('library');
+CHORDS.forEach((c,i)=>{
+  const chip=document.createElement('div');
+  chip.className='chip'; chip.id='chip-'+i;
+  chip.innerHTML='<div class="cname">'+c.name+'</div><div class="ckeys">'+
+    c.keys.map(k=>'<kbd id="k-'+i+'-'+k+'">'+k+'</kbd>').join('')+'</div>';
+  chip.addEventListener('mousedown', ()=>{ ensureAudio(); current=c; matched=null;
+    if(document.getElementById('autostrum').checked) strum(false); updateUI(); });
+  libEl.appendChild(chip);
+});
+
+function animateString(s,midi){
+  const row=document.getElementById('row-'+s); if(!row) return;
+  document.getElementById('note-'+s).textContent=noteName(midi);
+  row.classList.remove('ring'); void row.offsetWidth; row.classList.add('ring');
+}
+function deadFlash(s){
+  const row=document.getElementById('row-'+s);
+  row.classList.remove('ring'); void row.offsetWidth; row.classList.add('ring');
+}
+
+function updateUI(){
+  const ch = chordNow();
+  document.getElementById('chordName').textContent = ch ? ch.name : '—';
+  const sub = document.getElementById('chordSub');
+  if(lock)      sub.textContent='🔒 locked — keys fingerpick single notes (left = high strings, right = low)';
+  else if(held.size) sub.textContent='holding: '+[...held].join(' ')+(matched?'':'  (no chord match yet)');
+  else if(ch)   sub.textContent='SPACE strum down · ENTER strum up · hold CTRL/SHIFT to fingerpick';
+  else          sub.textContent='hold a chord combo (see library below), then SPACE to strum';
+
+  const badge=document.getElementById('modeBadge');
+  badge.textContent = lock ? 'FINGERPICK 🔒 '+lock.name : 'STRUM';
+  badge.className = 'badge '+(lock?'mode-pick':'mode-strum');
+  document.getElementById('capoBadge').textContent='CAPO '+capo;
+
+  for(let s=1;s<=6;s++){
+    const row=document.getElementById('row-'+s);
+    const n = ch ? ch.strings[s-1] : null;
+    row.classList.toggle('dead', !n);
+    document.getElementById('note-'+s).textContent = n ? noteName(toMidi(n)+capo) : '✕';
+  }
+  CHORDS.forEach((c,i)=>{
+    document.getElementById('chip-'+i).classList.toggle('active', c===(lock||current));
+    c.keys.forEach(k=>document.getElementById('k-'+i+'-'+k).classList.toggle('down', held.has(k)));
+  });
+}
+
+document.getElementById('vol').addEventListener('input', e=>{ if(master) master.gain.value=+e.target.value; });
+
+updateUI();
+})();
+</script>
+</body>
+</html>
